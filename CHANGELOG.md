@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented in this file.
 
+## v0.1.18 (2026-11-29)
+
+Full changelog: https://github.com/jonbaldie/tui-reader/compare/v0.1.17...v0.1.18
+
+### Bug Fixes
+
+- **Keep image embeds out of internal link navigation (#208, fixes #204).** Markdown image syntax such as `![alt](#heading)` is no longer extracted or wrapped as a selectable internal link.
+
+### Documentation
+
+- **Record the 2026-11-08 reader navigation pass (#202).** Page navigation, missing links, and dump-mode observations are in the exploratory report and linked from the controls notes.
+
+### Verification
+
+- **Add checked state-machine verification for the reader (#203).** Layout, link attribution, interaction, and startup now have checked models and agent skills.
+
 ## v0.1.17 (2026-11-06)
 
 Full changelog: https://github.com/jonbaldie/tui-reader/compare/v0.1.16...v0.1.17
