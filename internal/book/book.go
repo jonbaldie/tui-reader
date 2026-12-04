@@ -544,7 +544,7 @@ func isOrderedListItem(trimmed string) bool {
 
 // isListItem reports whether raw is a markdown list item (ordered or unordered).
 func isListItem(raw string) bool {
-	if IsIndentedCodeLine(raw) {
+	if IsIndentedCodeLine(raw) || isThematicBreak(raw) {
 		return false
 	}
 	trimmed := strings.TrimLeft(raw, " ")
@@ -554,10 +554,52 @@ func isListItem(raw string) bool {
 	return isOrderedListItem(trimmed)
 }
 
+// isThematicBreak reports whether raw is a CommonMark thematic break: at most
+// three leading spaces, then three or more of the same -, _, or * marker,
+// with only spaces or tabs between and after the markers. A break is not a
+// list item, including the spaced forms * * * and - - -.
+func isThematicBreak(raw string) bool {
+	body := thematicBreakBody(raw)
+	return body != "" && hasThematicMarkers(body)
+}
+
+// thematicBreakBody drops up to three leading spaces. A fourth space stays in
+// the result so an indented code line cannot match a thematic break.
+func thematicBreakBody(raw string) string {
+	n := len(raw)
+	i := 0
+	for i < 3 && i < n && raw[i] == ' ' {
+		i++
+	}
+	return raw[i:]
+}
+
+// hasThematicMarkers reports whether body is one -, _, or * marker repeated at
+// least three times, with only spaces or tabs in between.
+func hasThematicMarkers(body string) bool {
+	marker := body[0]
+	if marker != '-' && marker != '_' && marker != '*' {
+		return false
+	}
+	count := 0
+	n := len(body)
+	for i := 0; i < n; i++ {
+		c := body[i]
+		if c == marker {
+			count++
+			continue
+		}
+		if c != ' ' && c != '\t' {
+			return false
+		}
+	}
+	return count >= 3
+}
+
 // isSpecialLine reports whether a line is a heading, horizontal rule, or list
 // item — lines that should not receive paragraph indentation.
 func isSpecialLine(raw string) bool {
-	if isListItem(raw) {
+	if isListItem(raw) || isThematicBreak(raw) {
 		return true
 	}
 	trimmed := strings.TrimSpace(raw)
