@@ -89,7 +89,31 @@ func readLines(r io.Reader) ([]string, error) {
 
 	// A leading UTF-8 byte-order mark is not content: left in place it would
 	// make the first line start with an invisible rune, hiding a heading.
-	return splitLines(bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))), nil
+	data = bytes.TrimPrefix(data, []byte("\xef\xbb\xbf"))
+	// File bytes are untrusted. C0 controls other than tab and line endings,
+	// plus DEL and C1, would be written verbatim by --dump and the TUI.
+	return splitLines(stripTerminalControls(data)), nil
+}
+
+// stripTerminalControls removes C0 controls other than tab, LF, and CR, plus
+// DEL and C1. data is valid UTF-8; kept runes are re-encoded unchanged.
+func stripTerminalControls(data []byte) []byte {
+	out := make([]byte, 0, len(data))
+	for _, r := range string(data) {
+		if isStrippedTerminalControl(r) {
+			continue
+		}
+		out = utf8.AppendRune(out, r)
+	}
+	return out
+}
+
+func isStrippedTerminalControl(r rune) bool {
+	switch r {
+	case '\t', '\n', '\r':
+		return false
+	}
+	return r <= 0x1F || (r >= 0x7F && r <= 0x9F)
 }
 
 // splitLines splits data into lines, normalizing CRLF (\r\n), CR (\r),

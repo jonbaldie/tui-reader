@@ -332,6 +332,22 @@ func TestRun_OnlyFlagNoPath(t *testing.T) {
 	}
 }
 
+func TestRun_DumpStripsFileTerminalControls(t *testing.T) {
+	path := writeTempFile(t, "ansi.md", "# T\n\nHello \x1b]0;PWNED\x07\x1b[2Jworld\n")
+	var out, errBuf bytes.Buffer
+	code := run([]string{"--dump", path}, &out, &errBuf)
+	if code != 0 {
+		t.Fatalf("exit code = %d, want 0; stderr=%q", code, errBuf.String())
+	}
+	dumped := out.String()
+	if strings.ContainsRune(dumped, '\x1b') || strings.ContainsRune(dumped, '\x07') || strings.ContainsRune(dumped, 0) {
+		t.Fatalf("dump still contains a file-content control:\n%s", dumped)
+	}
+	if !strings.Contains(dumped, "Hello ]0;PWNED[2Jworld") {
+		t.Fatalf("dump = %q, want printable replay text without OSC/CSI controls", dumped)
+	}
+}
+
 func TestRun_DumpValidFile(t *testing.T) {
 	path := writeTempFile(t, "doc.md", "# Title\n\nSome content here.\n")
 	var out, errBuf bytes.Buffer
