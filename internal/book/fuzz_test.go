@@ -72,7 +72,7 @@ func fuzzDocument(seed []byte) (string, map[string]string) {
 	}
 	out.WriteString("\n")
 
-	words := []string{"lorem", "rune", "café", "東京", "🙂", "spaces", "reader"}
+	words := []string{"lorem", "rune", "café", "東京", "🙂", "👨‍👩‍👧‍👦", "👍🏽", "🇺🇸", "1️⃣", "spaces", "reader"}
 	for i := 0; i < sectionCount; i++ {
 		heading := fmt.Sprintf("Section %d", i+1)
 		fmt.Fprintf(&out, "# %s\n\n", heading)
