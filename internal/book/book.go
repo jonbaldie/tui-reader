@@ -12,6 +12,7 @@ import (
 	"unicode"
 	"unicode/utf8"
 
+	"github.com/clipperhouse/uax29/v2/graphemes"
 	"github.com/mattn/go-runewidth"
 )
 
@@ -1157,17 +1158,30 @@ func shouldFlush(currentLen int, hasContent, hasSpaceBefore bool, wordLen, width
 	return currentLen+wordLen > width
 }
 
-// appendWordRunes appends a word's runes to current, flushing when the line
-// reaches the configured width.
+// appendWordRunes appends a word's grapheme clusters to current, flushing
+// when the line reaches the configured width. A cluster (e.g. a ZWJ emoji
+// sequence or a skin-tone modifier) is never split across lines: if it
+// does not fit, it moves whole to the next line.
 func appendWordRunes(current *[]rune, currentWidth *int, word string, width int, lines *[]string) {
-	for _, r := range word {
-		rw := runewidth.RuneWidth(r)
+	g := graphemes.FromString(word)
+	for g.Next() {
+		cluster := g.Value()
+		// A single cluster's width is its first non-zero-width rune's
+		// width, matching runewidth.StringWidth for one cluster.
+		rw := 0
+		for _, r := range cluster {
+			if rw == 0 {
+				rw = runewidth.RuneWidth(r)
+			}
+		}
 		if len(*current) > 0 && *currentWidth+rw > width {
 			*lines = append(*lines, string(*current))
 			*current = (*current)[:0]
 			*currentWidth = 0
 		}
-		*current = append(*current, r)
+		for _, r := range cluster {
+			*current = append(*current, r)
+		}
 		*currentWidth += rw
 		if *currentWidth >= width {
 			*lines = append(*lines, string(*current))
